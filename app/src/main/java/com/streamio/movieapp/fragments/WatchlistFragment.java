@@ -6,18 +6,13 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
-import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.gms.tasks.OnCompleteListener;
-import com.google.android.gms.tasks.Task;
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.GetTokenResult;
 import com.streamio.movieapp.R;
 import com.streamio.movieapp.activities.MovieDetailsActivity;
 import com.streamio.movieapp.adapters.MovieAdapter;
+import com.streamio.movieapp.auth.FirebaseAuthHelper;
 import com.streamio.movieapp.databinding.FragmentWatchlistBinding;
 import com.streamio.movieapp.models.Movie;
 import com.streamio.movieapp.repositories.WatchlistRepository;
@@ -58,31 +53,33 @@ public class WatchlistFragment extends Fragment {
     }
 
     private void loadWatchlist(final MovieAdapter adapter) {
-        FirebaseAuth.getInstance().getCurrentUser().getIdToken(true)
-                .addOnCompleteListener(new OnCompleteListener<GetTokenResult>() {
-                    @Override
-                    public void onComplete(@NonNull Task<GetTokenResult> task) {
-                        if (!isAdded() || !task.isSuccessful()) {
-                            return;
-                        }
-                        String idToken = task.getResult().getToken();
-                        WatchlistRepository.getInstance().getWatchlist(idToken,
-                                new WatchlistRepository.ListCallback() {
-                                    @Override
-                                    public void onSuccess(List<Movie> movies) {
-                                        if (!isAdded()) return;
-                                        adapter.setMovies(movies != null ? movies
-                                                : Collections.emptyList());
-                                    }
+        FirebaseAuthHelper.getInstance().getIdToken(new FirebaseAuthHelper.TokenCallback() {
+            @Override
+            public void onToken(String idToken) {
+                if (!isAdded() || getContext() == null) {
+                    return;
+                }
+                WatchlistRepository.getInstance().getWatchlist(idToken,
+                        new WatchlistRepository.ListCallback() {
+                            @Override
+                            public void onSuccess(List<Movie> movies) {
+                                if (!isAdded()) return;
+                                adapter.setMovies(movies != null ? movies
+                                        : Collections.emptyList());
+                            }
 
-                                    @Override
-                                    public void onError(String error) {
-                                        if (!isAdded()) return;
-                                        android.widget.Toast.makeText(requireContext(), error,
-                                                android.widget.Toast.LENGTH_SHORT).show();
-                                    }
-                                });
-                    }
-                });
+                            @Override
+                            public void onError(String error) {
+                                if (!isAdded() || getContext() == null) return;
+                                android.widget.Toast.makeText(getContext(), error,
+                                        android.widget.Toast.LENGTH_SHORT).show();
+                            }
+                        });
+            }
+
+            @Override
+            public void onFailure(String error) {
+            }
+        });
     }
 }

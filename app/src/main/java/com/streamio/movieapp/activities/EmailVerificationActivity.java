@@ -28,13 +28,17 @@ public class EmailVerificationActivity extends BaseActivity<ActivityEmailVerific
                             @Override
                             public void onSuccess(FirebaseUser user) {
                                 hideLoading();
-                                showToast("Verification email sent");
+                                if (!isFinishing() && !isDestroyed()) {
+                                    showToast("Verification email sent");
+                                }
                             }
 
                             @Override
                             public void onFailure(String error) {
                                 hideLoading();
-                                showError(error);
+                                if (!isFinishing() && !isDestroyed()) {
+                                    showError(error);
+                                }
                             }
                         });
             }
@@ -53,7 +57,11 @@ public class EmailVerificationActivity extends BaseActivity<ActivityEmailVerific
                                     return;
                                 }
                                 if (user != null && user.isEmailVerified()) {
-                                    startActivity(MainActivity.class);
+                                    Intent intent = new Intent(EmailVerificationActivity.this,
+                                            MainActivity.class);
+                                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                            | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                                    startActivity(intent);
                                     finish();
                                 } else {
                                     showToast("Please verify your email");

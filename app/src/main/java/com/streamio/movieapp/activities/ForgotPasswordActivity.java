@@ -21,7 +21,8 @@ public class ForgotPasswordActivity extends BaseActivity<ActivityForgotPasswordB
         b.btnSend.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                String email = b.edtEmail.getText().toString().trim();
+                String email = b.edtEmail.getText() != null
+                        ? b.edtEmail.getText().toString().trim() : "";
                 if (TextUtils.isEmpty(email)) {
                     showToast(getString(R.string.val_required));
                     return;
@@ -32,14 +33,18 @@ public class ForgotPasswordActivity extends BaseActivity<ActivityForgotPasswordB
                             @Override
                             public void onSuccess(FirebaseUser user) {
                                 hideLoading();
-                                showToast("Password reset email sent");
-                                finish();
+                                if (!isFinishing() && !isDestroyed()) {
+                                    showToast("Password reset email sent");
+                                    finish();
+                                }
                             }
 
                             @Override
                             public void onFailure(String error) {
                                 hideLoading();
-                                showError(error);
+                                if (!isFinishing() && !isDestroyed()) {
+                                    showError(error);
+                                }
                             }
                         });
             }

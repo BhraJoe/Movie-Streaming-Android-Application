@@ -65,9 +65,15 @@ public class MainActivity extends BaseActivity<ActivityMainBinding> {
     @Override
     protected void onStart() {
         super.onStart();
+        if (FirebaseAuthHelper.getInstance().getFirebaseAuth() == null) {
+            return;
+        }
         authStateListener = new FirebaseAuth.AuthStateListener() {
             @Override
             public void onAuthStateChanged(@NonNull FirebaseAuth firebaseAuth) {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
                 if (firebaseAuth.getCurrentUser() == null) {
                     Intent intent = new Intent(MainActivity.this, LoginActivity.class);
                     intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
@@ -77,14 +83,15 @@ public class MainActivity extends BaseActivity<ActivityMainBinding> {
                 }
             }
         };
-        FirebaseAuth.getInstance().addAuthStateListener(authStateListener);
+        FirebaseAuthHelper.getInstance().addAuthStateListener(authStateListener);
     }
 
     @Override
     protected void onStop() {
         super.onStop();
         if (authStateListener != null) {
-            FirebaseAuth.getInstance().removeAuthStateListener(authStateListener);
+            FirebaseAuthHelper.getInstance().removeAuthStateListener(authStateListener);
+            authStateListener = null;
         }
     }
 

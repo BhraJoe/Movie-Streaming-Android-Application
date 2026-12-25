@@ -60,13 +60,19 @@ public abstract class BaseActivity<T extends ViewBinding> extends AppCompatActiv
             progressDialog.setMessage(getString(R.string.common_loading));
         }
         if (!progressDialog.isShowing()) {
-            progressDialog.show();
+            try {
+                progressDialog.show();
+            } catch (Exception ignored) {
+            }
         }
     }
 
     protected void hideLoading() {
-        if (progressDialog != null && progressDialog.isShowing() && !isDestroyed()) {
-            progressDialog.dismiss();
+        if (progressDialog != null && progressDialog.isShowing()) {
+            try {
+                progressDialog.dismiss();
+            } catch (IllegalArgumentException ignored) {
+            }
         }
     }
 
@@ -95,6 +101,7 @@ public abstract class BaseActivity<T extends ViewBinding> extends AppCompatActiv
     @Override
     protected void onDestroy() {
         hideLoading();
+        progressDialog = null;
         super.onDestroy();
     }
 }

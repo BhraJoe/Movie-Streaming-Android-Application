@@ -6,13 +6,8 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
-import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 
-import com.google.android.gms.tasks.OnCompleteListener;
-import com.google.android.gms.tasks.Task;
-import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.GetTokenResult;
 import com.streamio.movieapp.R;
 import com.streamio.movieapp.activities.LoginActivity;
 import com.streamio.movieapp.activities.SettingsActivity;
@@ -36,6 +31,11 @@ public class ProfileFragment extends Fragment {
     public void onViewCreated(View view, Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         FragmentProfileBinding b = FragmentProfileBinding.bind(view);
+
+        String displayName = FirebaseAuthHelper.getInstance().getDisplayName();
+        if (displayName != null && !displayName.isEmpty()) {
+            b.txtName.setText(displayName);
+        }
 
         String email = FirebaseAuthHelper.getInstance().getEmail();
         if (email != null) {
@@ -70,30 +70,34 @@ public class ProfileFragment extends Fragment {
     }
 
     private void loadSubscription(final FragmentProfileBinding b) {
-        FirebaseAuth.getInstance().getCurrentUser().getIdToken(true)
-                .addOnCompleteListener(new OnCompleteListener<GetTokenResult>() {
-                    @Override
-                    public void onComplete(@NonNull Task<GetTokenResult> task) {
-                        if (!isAdded() || !task.isSuccessful()) {
-                            return;
-                        }
-                        String idToken = task.getResult().getToken();
-                        SubscriptionRepository.getInstance().getSubscription(idToken,
-                                new SubscriptionRepository.Callback() {
-                                    @Override
-                                    public void onSuccess(String tier, String status) {
-                                        if (!isAdded()) return;
-                                        b.txtSubscriptionTier.setText(
-                                                tier != null ? tier : "Free");
-                                    }
+        FirebaseAuthHelper.getInstance().getIdToken(new FirebaseAuthHelper.TokenCallback() {
+            @Override
+            public void onToken(String idToken) {
+                if (!isAdded() || getView() == null) {
+                    return;
+                }
+                SubscriptionRepository.getInstance().getSubscription(idToken,
+                        new SubscriptionRepository.Callback() {
+                            @Override
+                            public void onSuccess(String tier, String status) {
+                                if (!isAdded() || getView() == null) return;
+                                b.txtSubscriptionTier.setText(
+                                        tier != null ? tier : "Free");
+                            }
 
-                                    @Override
-                                    public void onError(String error) {
-                                        if (!isAdded()) return;
-                                        b.txtSubscriptionTier.setText("Free");
-                                    }
-                                });
-                    }
-                });
+                            @Override
+                            public void onError(String error) {
+                                if (!isAdded() || getView() == null) return;
+                                b.txtSubscriptionTier.setText("Free");
+                            }
+                        });
+            }
+
+            @Override
+            public void onFailure(String error) {
+                if (!isAdded() || getView() == null) return;
+                b.txtSubscriptionTier.setText("Free");
+            }
+        });
     }
 }

@@ -37,6 +37,10 @@ public class HistoryRepository {
 
     public void recordHistory(String idToken, String movieId, String title, String posterPath,
                               int resumePositionMs, final Callback callback) {
+        if (movieId == null || movieId.isEmpty()) {
+            callback.onError("Invalid movie");
+            return;
+        }
         HistoryRequest request = new HistoryRequest();
         request.movieId = movieId;
         request.resumePositionMs = resumePositionMs;

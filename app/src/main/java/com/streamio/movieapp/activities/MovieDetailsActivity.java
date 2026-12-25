@@ -15,6 +15,8 @@ import com.streamio.movieapp.models.Movie;
 import com.streamio.movieapp.repositories.WatchlistRepository;
 import com.streamio.movieapp.utils.Constants;
 
+import java.util.Locale;
+
 public class MovieDetailsActivity extends BaseActivity<ActivityMovieDetailsBinding> {
 
     private Movie movie;
@@ -34,7 +36,7 @@ public class MovieDetailsActivity extends BaseActivity<ActivityMovieDetailsBindi
 
         b.txtTitle.setText(movie.getTitle() != null ? movie.getTitle() : "");
         String ageRating = movie.getAgeRating() != null ? movie.getAgeRating() : "";
-        String meta = String.format("%d  %d min  %s", movie.getReleaseYear(),
+        String meta = String.format(Locale.US, "%d  %d min  %s", movie.getReleaseYear(),
                 movie.getDurationMinutes(), ageRating).trim();
         b.txtMeta.setText(meta);
         b.txtOverview.setText(movie.getOverview() != null ? movie.getOverview() : "");
@@ -120,18 +122,25 @@ public class MovieDetailsActivity extends BaseActivity<ActivityMovieDetailsBindi
     }
 
     private void doToggle(String idToken) {
+        if (idToken == null || idToken.isEmpty()) {
+            showError(getString(R.string.common_error));
+            return;
+        }
         if (isInWatchlist) {
             WatchlistRepository.getInstance().removeFromWatchlist(idToken, movie.getId(),
                     new WatchlistRepository.Callback() {
                         @Override
                         public void onSuccess() {
+                            if (isFinishing() || isDestroyed()) return;
                             isInWatchlist = false;
                             updateWatchlistButton();
                         }
 
                         @Override
                         public void onError(String error) {
-                            showError(error);
+                            if (!isFinishing() && !isDestroyed()) {
+                                showError(error);
+                            }
                         }
                     });
         } else {
@@ -140,13 +149,16 @@ public class MovieDetailsActivity extends BaseActivity<ActivityMovieDetailsBindi
                     new WatchlistRepository.Callback() {
                         @Override
                         public void onSuccess() {
+                            if (isFinishing() || isDestroyed()) return;
                             isInWatchlist = true;
                             updateWatchlistButton();
                         }
 
                         @Override
                         public void onError(String error) {
-                            showError(error);
+                            if (!isFinishing() && !isDestroyed()) {
+                                showError(error);
+                            }
                         }
                     });
         }

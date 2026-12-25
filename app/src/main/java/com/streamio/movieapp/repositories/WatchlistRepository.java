@@ -37,6 +37,10 @@ public class WatchlistRepository {
 
     public void addToWatchlist(String idToken, String movieId, String title, String posterPath,
                                final Callback callback) {
+        if (movieId == null || movieId.isEmpty()) {
+            callback.onError("Invalid movie");
+            return;
+        }
         WatchlistRequest request = new WatchlistRequest();
         request.movieId = movieId;
         apiService.addToWatchlist("Bearer " + idToken, request).enqueue(new retrofit2.Callback<Void>() {
@@ -64,6 +68,10 @@ public class WatchlistRepository {
     }
 
     public void removeFromWatchlist(String idToken, String movieId, final Callback callback) {
+        if (movieId == null || movieId.isEmpty()) {
+            callback.onError("Invalid movie");
+            return;
+        }
         WatchlistRequest request = new WatchlistRequest();
         request.movieId = movieId;
         apiService.removeFromWatchlist("Bearer " + idToken, request).enqueue(new retrofit2.Callback<Void>() {

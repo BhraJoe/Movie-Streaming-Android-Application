@@ -22,10 +22,14 @@ public class RegisterActivity extends BaseActivity<ActivityRegisterBinding> {
         b.btnRegister.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                String name = b.edtName.getText().toString().trim();
-                String email = b.edtEmail.getText().toString().trim();
-                String password = b.edtPassword.getText().toString();
-                String confirm = b.edtConfirmPassword.getText().toString();
+                String name = b.edtName.getText() != null
+                        ? b.edtName.getText().toString().trim() : "";
+                String email = b.edtEmail.getText() != null
+                        ? b.edtEmail.getText().toString().trim() : "";
+                String password = b.edtPassword.getText() != null
+                        ? b.edtPassword.getText().toString() : "";
+                String confirm = b.edtConfirmPassword.getText() != null
+                        ? b.edtConfirmPassword.getText().toString() : "";
                 if (TextUtils.isEmpty(name) || TextUtils.isEmpty(email)
                         || TextUtils.isEmpty(password) || TextUtils.isEmpty(confirm)) {
                     showToast(getString(R.string.val_required));

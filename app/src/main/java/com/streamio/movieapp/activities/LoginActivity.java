@@ -22,8 +22,10 @@ public class LoginActivity extends BaseActivity<ActivityLoginBinding> {
         b.btnLogin.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                String email = b.edtEmail.getText().toString().trim();
-                String password = b.edtPassword.getText().toString();
+                String email = b.edtEmail.getText() != null
+                        ? b.edtEmail.getText().toString().trim() : "";
+                String password = b.edtPassword.getText() != null
+                        ? b.edtPassword.getText().toString() : "";
                 if (TextUtils.isEmpty(email) || TextUtils.isEmpty(password)) {
                     showToast(getString(R.string.val_required));
                     return;
@@ -38,7 +40,10 @@ public class LoginActivity extends BaseActivity<ActivityLoginBinding> {
                                     return;
                                 }
                                 if (user != null && user.isEmailVerified()) {
-                                    startActivity(MainActivity.class);
+                                    Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+                                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                                            | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                                    startActivity(intent);
                                     finish();
                                 } else {
                                     startActivity(EmailVerificationActivity.class);
@@ -68,6 +73,7 @@ public class LoginActivity extends BaseActivity<ActivityLoginBinding> {
             @Override
             public void onClick(View v) {
                 startActivity(RegisterActivity.class);
+                finish();
             }
         });
     }

@@ -24,6 +24,8 @@ import com.streamio.movieapp.playback.PlaybackService;
 import com.streamio.movieapp.repositories.HistoryRepository;
 import com.streamio.movieapp.utils.Constants;
 
+import java.util.Locale;
+
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
 import androidx.media3.common.PlaybackException;
@@ -86,11 +88,8 @@ public class VideoPlayerActivity extends BaseActivity<ActivityVideoPlayerBinding
 
         btnPlayPause.setOnClickListener(v -> {
             if (player == null) return;
-            if (player.isPlaying()) {
-                player.setPlayWhenReady(false);
-            } else {
-                player.setPlayWhenReady(true);
-            }
+            boolean play = !player.getPlayWhenReady();
+            player.setPlayWhenReady(play);
             updatePlayPauseIcon();
         });
 
@@ -142,7 +141,9 @@ public class VideoPlayerActivity extends BaseActivity<ActivityVideoPlayerBinding
             // Resume position from history asynchronously to avoid main-thread DB access
             if (movie != null) {
                 HistoryRepository.getInstance().getHistory(movie.getId(), history -> {
-                    if (history != null && history.getResumePositionMs() > 0 && player != null) {
+                    if (!isFinishing() && !isDestroyed()
+                            && history != null && history.getResumePositionMs() > 0
+                            && player != null) {
                         player.seekTo(history.getResumePositionMs());
                     }
                 });
@@ -154,7 +155,8 @@ public class VideoPlayerActivity extends BaseActivity<ActivityVideoPlayerBinding
 
     private void updatePlayPauseIcon() {
         if (player == null) return;
-        btnPlayPause.setText(player.isPlaying()
+        boolean playingOrReady = player.isPlaying() || player.getPlayWhenReady();
+        btnPlayPause.setText(playingOrReady
                 ? getString(R.string.details_pause)
                 : getString(R.string.details_play));
     }
@@ -165,7 +167,7 @@ public class VideoPlayerActivity extends BaseActivity<ActivityVideoPlayerBinding
             @Override
             public void run() {
                 if (player != null) {
-                    int pos = (int) player.getCurrentPosition();
+                    int pos = (int) Math.max(0, player.getCurrentPosition());
                     seekBar.setProgress(pos);
                     txtCurrent.setText(formatTime(pos));
                     progressHandler.postDelayed(this, 1000);
@@ -178,14 +180,15 @@ public class VideoPlayerActivity extends BaseActivity<ActivityVideoPlayerBinding
     private void stopProgressUpdates() {
         if (progressRunnable != null) {
             progressHandler.removeCallbacks(progressRunnable);
+            progressRunnable = null;
         }
     }
 
     private String formatTime(int ms) {
-        int totalSeconds = ms / 1000;
+        int totalSeconds = Math.max(0, ms) / 1000;
         int minutes = totalSeconds / 60;
         int seconds = totalSeconds % 60;
-        return String.format("%d:%02d", minutes, seconds);
+        return String.format(Locale.US, "%d:%02d", minutes, seconds);
     }
 
     private void toggleFullscreen() {
@@ -195,7 +198,7 @@ public class VideoPlayerActivity extends BaseActivity<ActivityVideoPlayerBinding
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FORCE_NOT_FULLSCREEN);
         } else {
-            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
             getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_FORCE_NOT_FULLSCREEN);
         }
@@ -233,6 +236,7 @@ public class VideoPlayerActivity extends BaseActivity<ActivityVideoPlayerBinding
     @Override
     protected void onPause() {
         super.onPause();
+        stopProgressUpdates();
         if (player != null) {
             player.setPlayWhenReady(false);
             saveHistory();
@@ -245,13 +249,15 @@ public class VideoPlayerActivity extends BaseActivity<ActivityVideoPlayerBinding
         if (player != null) {
             player.setPlayWhenReady(true);
             updatePlayPauseIcon();
+            if (player.getPlaybackState() == Player.STATE_READY) {
+                startProgressUpdates();
+            }
         }
     }
 
     @Override
     protected void onDestroy() {
         stopProgressUpdates();
-        saveHistory();
         if (player != null) {
             player.release();
             player = null;
