@@ -79,18 +79,22 @@ public class FirebaseAuthHelper {
             callback.onFailure(App.getInstance().getString(R.string.val_password_too_short));
             return;
         }
-        firebaseAuth.createUserWithEmailAndPassword(email, password)
-                .addOnCompleteListener(new OnCompleteListener<AuthResult>() {
-                    @Override
-                    public void onComplete(@NonNull Task<AuthResult> task) {
-                        if (task.isSuccessful()) {
-                            FirebaseUser user = firebaseAuth.getCurrentUser();
-                            callback.onSuccess(user);
-                        } else {
-                            callback.onFailure(getErrorMessage(task.getException()));
+        try {
+            firebaseAuth.createUserWithEmailAndPassword(email, password)
+                    .addOnCompleteListener(new OnCompleteListener<AuthResult>() {
+                        @Override
+                        public void onComplete(@NonNull Task<AuthResult> task) {
+                            if (task.isSuccessful()) {
+                                FirebaseUser user = firebaseAuth.getCurrentUser();
+                                callback.onSuccess(user);
+                            } else {
+                                callback.onFailure(getErrorMessage(task.getException()));
+                            }
                         }
-                    }
-                });
+                    });
+        } catch (Exception e) {
+            callback.onFailure(getErrorMessage(e));
+        }
     }
 
     public void login(@NonNull String email, @NonNull String password,
@@ -103,17 +107,21 @@ public class FirebaseAuthHelper {
             callback.onFailure(App.getInstance().getString(R.string.val_required));
             return;
         }
-        firebaseAuth.signInWithEmailAndPassword(email, password)
-                .addOnCompleteListener(new OnCompleteListener<AuthResult>() {
-                    @Override
-                    public void onComplete(@NonNull Task<AuthResult> task) {
-                        if (task.isSuccessful()) {
-                            callback.onSuccess(firebaseAuth.getCurrentUser());
-                        } else {
-                            callback.onFailure(getErrorMessage(task.getException()));
+        try {
+            firebaseAuth.signInWithEmailAndPassword(email, password)
+                    .addOnCompleteListener(new OnCompleteListener<AuthResult>() {
+                        @Override
+                        public void onComplete(@NonNull Task<AuthResult> task) {
+                            if (task.isSuccessful()) {
+                                callback.onSuccess(firebaseAuth.getCurrentUser());
+                            } else {
+                                callback.onFailure(getErrorMessage(task.getException()));
+                            }
                         }
-                    }
-                });
+                    });
+        } catch (Exception e) {
+            callback.onFailure(getErrorMessage(e));
+        }
     }
 
     public void sendPasswordReset(@NonNull String email,
@@ -122,19 +130,23 @@ public class FirebaseAuthHelper {
             callback.onFailure(App.getInstance().getString(R.string.val_invalid_email));
             return;
         }
-        firebaseAuth.sendPasswordResetEmail(email)
-                .addOnSuccessListener(new OnSuccessListener<Void>() {
-                    @Override
-                    public void onSuccess(Void unused) {
-                        callback.onSuccess(null);
-                    }
-                })
-                .addOnFailureListener(new OnFailureListener() {
-                    @Override
-                    public void onFailure(@NonNull Exception e) {
-                        callback.onFailure(getErrorMessage(e));
-                    }
-                });
+        try {
+            firebaseAuth.sendPasswordResetEmail(email)
+                    .addOnSuccessListener(new OnSuccessListener<Void>() {
+                        @Override
+                        public void onSuccess(Void unused) {
+                            callback.onSuccess(null);
+                        }
+                    })
+                    .addOnFailureListener(new OnFailureListener() {
+                        @Override
+                        public void onFailure(@NonNull Exception e) {
+                            callback.onFailure(getErrorMessage(e));
+                        }
+                    });
+        } catch (Exception e) {
+            callback.onFailure(getErrorMessage(e));
+        }
     }
 
     public void sendEmailVerification(@NonNull final AuthCallback callback) {
