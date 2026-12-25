@@ -1,13 +1,13 @@
 {
   "project_info": {
-    "project_number": "PLACEHOLDER_PROJECT_NUMBER",
-    "project_id": "moviestreaming-placeholder",
-    "storage_bucket": "moviestreaming-placeholder.appspot.com"
+    "project_number": "563547008464",
+    "project_id": "streamiomovieapp",
+    "storage_bucket": "streamiomovieapp.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:PLACEHOLDER_APP_ID:android:PLACEHOLDER_ANDROID_APP_ID",
+        "mobilesdk_app_id": "1:563547008464:android:64b85c25e4980f430b1dd5",
         "android_client_info": {
           "package_name": "com.streamio.movieapp"
         }
@@ -15,7 +15,7 @@
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "PLACEHOLDER_API_KEY"
+          "current_key": "AIzaSyDAUXOoaxyNMfQdUy1dkAdssZuCgWhUTT8"
         }
       ],
       "services": {

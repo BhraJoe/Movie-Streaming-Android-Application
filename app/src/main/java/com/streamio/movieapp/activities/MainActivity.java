@@ -9,6 +9,7 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentTransaction;
 
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.firebase.auth.FirebaseAuth;
 import com.streamio.movieapp.BaseActivity;
 import com.streamio.movieapp.R;
 import com.streamio.movieapp.auth.FirebaseAuthHelper;
@@ -22,6 +23,7 @@ import com.streamio.movieapp.fragments.WatchlistFragment;
 public class MainActivity extends BaseActivity<ActivityMainBinding> {
 
     private BottomNavigationView bottomNavigation;
+    private FirebaseAuth.AuthStateListener authStateListener;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -55,7 +57,34 @@ public class MainActivity extends BaseActivity<ActivityMainBinding> {
         });
 
         if (savedInstanceState == null) {
+            loadFragment(new HomeFragment());
             bottomNavigation.setSelectedItemId(R.id.nav_home);
+        }
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        authStateListener = new FirebaseAuth.AuthStateListener() {
+            @Override
+            public void onAuthStateChanged(@NonNull FirebaseAuth firebaseAuth) {
+                if (firebaseAuth.getCurrentUser() == null) {
+                    Intent intent = new Intent(MainActivity.this, LoginActivity.class);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                            | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
+                    finish();
+                }
+            }
+        };
+        FirebaseAuth.getInstance().addAuthStateListener(authStateListener);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        if (authStateListener != null) {
+            FirebaseAuth.getInstance().removeAuthStateListener(authStateListener);
         }
     }
 

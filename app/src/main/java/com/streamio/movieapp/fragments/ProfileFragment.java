@@ -6,14 +6,20 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.gms.tasks.OnCompleteListener;
+import com.google.android.gms.tasks.Task;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.GetTokenResult;
 import com.streamio.movieapp.R;
 import com.streamio.movieapp.activities.LoginActivity;
 import com.streamio.movieapp.activities.SettingsActivity;
 import com.streamio.movieapp.activities.WatchlistActivity;
 import com.streamio.movieapp.auth.FirebaseAuthHelper;
 import com.streamio.movieapp.databinding.FragmentProfileBinding;
+import com.streamio.movieapp.repositories.SubscriptionRepository;
 
 public class ProfileFragment extends Fragment {
 
@@ -31,21 +37,23 @@ public class ProfileFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         FragmentProfileBinding b = FragmentProfileBinding.bind(view);
 
-        String displayName = FirebaseAuthHelper.getInstance().getDisplayName();
         String email = FirebaseAuthHelper.getInstance().getEmail();
-        b.txtName.setText(!android.text.TextUtils.isEmpty(displayName) ? displayName : "");
-        b.txtEmail.setText(email != null ? email : "");
+        if (email != null) {
+            b.txtEmail.setText(email);
+        }
+
+        loadSubscription(b);
 
         b.btnWatchHistory.setOnClickListener(v -> {
             if (getActivity() != null) {
-                getActivity().startActivity(new android.content.Intent(requireContext(),
+                getActivity().startActivity(new Intent(requireContext(),
                         WatchlistActivity.class));
             }
         });
 
         b.btnSettings.setOnClickListener(v -> {
             if (getActivity() != null) {
-                getActivity().startActivity(new android.content.Intent(requireContext(),
+                getActivity().startActivity(new Intent(requireContext(),
                         SettingsActivity.class));
             }
         });
@@ -59,5 +67,33 @@ public class ProfileFragment extends Fragment {
                 getActivity().finish();
             }
         });
+    }
+
+    private void loadSubscription(final FragmentProfileBinding b) {
+        FirebaseAuth.getInstance().getCurrentUser().getIdToken(true)
+                .addOnCompleteListener(new OnCompleteListener<GetTokenResult>() {
+                    @Override
+                    public void onComplete(@NonNull Task<GetTokenResult> task) {
+                        if (!isAdded() || !task.isSuccessful()) {
+                            return;
+                        }
+                        String idToken = task.getResult().getToken();
+                        SubscriptionRepository.getInstance().getSubscription(idToken,
+                                new SubscriptionRepository.Callback() {
+                                    @Override
+                                    public void onSuccess(String tier, String status) {
+                                        if (!isAdded()) return;
+                                        b.txtSubscriptionTier.setText(
+                                                tier != null ? tier : "Free");
+                                    }
+
+                                    @Override
+                                    public void onError(String error) {
+                                        if (!isAdded()) return;
+                                        b.txtSubscriptionTier.setText("Free");
+                                    }
+                                });
+                    }
+                });
     }
 }
