@@ -15,6 +15,7 @@ import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.OnFailureListener;
 import com.google.android.gms.tasks.OnSuccessListener;
 import com.google.android.gms.tasks.Task;
+import com.google.firebase.FirebaseApp;
 import com.google.firebase.auth.ActionCodeSettings;
 import com.google.firebase.auth.AuthResult;
 import com.google.firebase.auth.FirebaseAuth;
@@ -38,6 +39,9 @@ public class FirebaseAuthHelper {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private FirebaseAuthHelper() {
+        if (FirebaseApp.getApps(App.getInstance()).isEmpty()) {
+            FirebaseApp.initializeApp(App.getInstance());
+        }
         firebaseAuth = FirebaseAuth.getInstance();
     }
 

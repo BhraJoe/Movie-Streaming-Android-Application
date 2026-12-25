@@ -31,16 +31,22 @@ public class SplashActivity extends BaseActivity<ActivitySplashBinding> {
     @Override
     protected void onStart() {
         super.onStart();
-        authStateListener = new FirebaseAuth.AuthStateListener() {
-            @Override
-            public void onAuthStateChanged(@NonNull FirebaseAuth firebaseAuth) {
-                if (!navigationHandled) {
-                    navigationHandled = true;
-                    routeAfterDelay(firebaseAuth.getCurrentUser() != null);
+        try {
+            authStateListener = new FirebaseAuth.AuthStateListener() {
+                @Override
+                public void onAuthStateChanged(@NonNull FirebaseAuth firebaseAuth) {
+                    if (!navigationHandled) {
+                        navigationHandled = true;
+                        routeAfterDelay(firebaseAuth.getCurrentUser() != null);
+                    }
                 }
-            }
-        };
-        FirebaseAuthHelper.getInstance().addAuthStateListener(authStateListener);
+            };
+            FirebaseAuthHelper.getInstance().addAuthStateListener(authStateListener);
+        } catch (Exception e) {
+            // Firebase not configured; fall back to welcome screen
+            navigationHandled = true;
+            routeAfterDelay(false);
+        }
     }
 
     @Override
