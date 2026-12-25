@@ -39,10 +39,15 @@ public class FirebaseAuthHelper {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private FirebaseAuthHelper() {
-        if (FirebaseApp.getApps(App.getInstance()).isEmpty()) {
-            FirebaseApp.initializeApp(App.getInstance());
+        FirebaseAuth auth = null;
+        try {
+            if (FirebaseApp.getApps(App.getInstance()).isEmpty()) {
+                FirebaseApp.initializeApp(App.getInstance());
+            }
+            auth = FirebaseAuth.getInstance();
+        } catch (Exception ignored) {
         }
-        firebaseAuth = FirebaseAuth.getInstance();
+        firebaseAuth = auth;
     }
 
     public static FirebaseAuthHelper getInstance() {
@@ -54,19 +59,23 @@ public class FirebaseAuthHelper {
     }
 
     public FirebaseUser getCurrentUser() {
-        return firebaseAuth.getCurrentUser();
+        return firebaseAuth != null ? firebaseAuth.getCurrentUser() : null;
     }
 
     public boolean isSignedIn() {
-        return firebaseAuth.getCurrentUser() != null;
+        return getCurrentUser() != null;
     }
 
     public void addAuthStateListener(@NonNull FirebaseAuth.AuthStateListener listener) {
-        firebaseAuth.addAuthStateListener(listener);
+        if (firebaseAuth != null) {
+            firebaseAuth.addAuthStateListener(listener);
+        }
     }
 
     public void removeAuthStateListener(@NonNull FirebaseAuth.AuthStateListener listener) {
-        firebaseAuth.removeAuthStateListener(listener);
+        if (firebaseAuth != null) {
+            firebaseAuth.removeAuthStateListener(listener);
+        }
     }
 
     public void register(@NonNull String email, @NonNull String password,
@@ -77,6 +86,10 @@ public class FirebaseAuthHelper {
         }
         if (!isValidPassword(password)) {
             callback.onFailure(App.getInstance().getString(R.string.val_password_too_short));
+            return;
+        }
+        if (firebaseAuth == null) {
+            callback.onFailure("Authentication service unavailable");
             return;
         }
         try {
@@ -107,6 +120,10 @@ public class FirebaseAuthHelper {
             callback.onFailure(App.getInstance().getString(R.string.val_required));
             return;
         }
+        if (firebaseAuth == null) {
+            callback.onFailure("Authentication service unavailable");
+            return;
+        }
         try {
             firebaseAuth.signInWithEmailAndPassword(email, password)
                     .addOnCompleteListener(new OnCompleteListener<AuthResult>() {
@@ -130,6 +147,10 @@ public class FirebaseAuthHelper {
             callback.onFailure(App.getInstance().getString(R.string.val_invalid_email));
             return;
         }
+        if (firebaseAuth == null) {
+            callback.onFailure("Authentication service unavailable");
+            return;
+        }
         try {
             firebaseAuth.sendPasswordResetEmail(email)
                     .addOnSuccessListener(new OnSuccessListener<Void>() {
@@ -150,126 +171,144 @@ public class FirebaseAuthHelper {
     }
 
     public void sendEmailVerification(@NonNull final AuthCallback callback) {
-        FirebaseUser user = firebaseAuth.getCurrentUser();
+        FirebaseUser user = getCurrentUser();
         if (user == null) {
             callback.onFailure("No signed-in user");
             return;
         }
-        user.sendEmailVerification()
-                .addOnSuccessListener(new OnSuccessListener<Void>() {
-                    @Override
-                    public void onSuccess(Void unused) {
-                        callback.onSuccess(null);
-                    }
-                })
-                .addOnFailureListener(new OnFailureListener() {
-                    @Override
-                    public void onFailure(@NonNull Exception e) {
-                        callback.onFailure(getErrorMessage(e));
-                    }
-                });
+        try {
+            user.sendEmailVerification()
+                    .addOnSuccessListener(new OnSuccessListener<Void>() {
+                        @Override
+                        public void onSuccess(Void unused) {
+                            callback.onSuccess(null);
+                        }
+                    })
+                    .addOnFailureListener(new OnFailureListener() {
+                        @Override
+                        public void onFailure(@NonNull Exception e) {
+                            callback.onFailure(getErrorMessage(e));
+                        }
+                    });
+        } catch (Exception e) {
+            callback.onFailure(getErrorMessage(e));
+        }
     }
 
     public void reloadUser(@NonNull final AuthCallback callback) {
-        FirebaseUser user = firebaseAuth.getCurrentUser();
+        FirebaseUser user = getCurrentUser();
         if (user == null) {
             callback.onFailure("No signed-in user");
             return;
         }
-        user.reload()
-                .addOnSuccessListener(new OnSuccessListener<Void>() {
-                    @Override
-                    public void onSuccess(Void unused) {
-                        callback.onSuccess(firebaseAuth.getCurrentUser());
-                    }
-                })
-                .addOnFailureListener(new OnFailureListener() {
-                    @Override
-                    public void onFailure(@NonNull Exception e) {
-                        callback.onFailure(getErrorMessage(e));
-                    }
-                });
+        try {
+            user.reload()
+                    .addOnSuccessListener(new OnSuccessListener<Void>() {
+                        @Override
+                        public void onSuccess(Void unused) {
+                            callback.onSuccess(getCurrentUser());
+                        }
+                    })
+                    .addOnFailureListener(new OnFailureListener() {
+                        @Override
+                        public void onFailure(@NonNull Exception e) {
+                            callback.onFailure(getErrorMessage(e));
+                        }
+                    });
+        } catch (Exception e) {
+            callback.onFailure(getErrorMessage(e));
+        }
     }
 
     public boolean isEmailVerified() {
-        FirebaseUser user = firebaseAuth.getCurrentUser();
+        FirebaseUser user = getCurrentUser();
         return user != null && user.isEmailVerified();
     }
 
     public void signOut() {
-        firebaseAuth.signOut();
+        if (firebaseAuth != null) {
+            firebaseAuth.signOut();
+        }
     }
 
     public void getIdToken(@NonNull final TokenCallback callback) {
-        FirebaseUser user = firebaseAuth.getCurrentUser();
+        FirebaseUser user = getCurrentUser();
         if (user == null) {
             callback.onFailure("No signed-in user");
             return;
         }
-        user.getIdToken(true)
-                .addOnSuccessListener(new OnSuccessListener<GetTokenResult>() {
-                    @Override
-                    public void onSuccess(GetTokenResult result) {
-                        if (result != null && result.getToken() != null) {
-                            callback.onToken(result.getToken());
-                        } else {
-                            callback.onFailure("Unable to retrieve ID token");
+        try {
+            user.getIdToken(true)
+                    .addOnSuccessListener(new OnSuccessListener<GetTokenResult>() {
+                        @Override
+                        public void onSuccess(GetTokenResult result) {
+                            if (result != null && result.getToken() != null) {
+                                callback.onToken(result.getToken());
+                            } else {
+                                callback.onFailure("Unable to retrieve ID token");
+                            }
                         }
-                    }
-                })
-                .addOnFailureListener(new OnFailureListener() {
-                    @Override
-                    public void onFailure(@NonNull Exception e) {
-                        callback.onFailure(getErrorMessage(e));
-                    }
-                });
+                    })
+                    .addOnFailureListener(new OnFailureListener() {
+                        @Override
+                        public void onFailure(@NonNull Exception e) {
+                            callback.onFailure(getErrorMessage(e));
+                        }
+                    });
+        } catch (Exception e) {
+            callback.onFailure(getErrorMessage(e));
+        }
     }
 
     public String getUid() {
-        FirebaseUser user = firebaseAuth.getCurrentUser();
+        FirebaseUser user = getCurrentUser();
         return user != null ? user.getUid() : null;
     }
 
     public String getEmail() {
-        FirebaseUser user = firebaseAuth.getCurrentUser();
+        FirebaseUser user = getCurrentUser();
         return user != null ? user.getEmail() : null;
     }
 
     public String getDisplayName() {
-        FirebaseUser user = firebaseAuth.getCurrentUser();
+        FirebaseUser user = getCurrentUser();
         return user != null ? user.getDisplayName() : null;
     }
 
     public String getPhotoUrl() {
-        FirebaseUser user = firebaseAuth.getCurrentUser();
+        FirebaseUser user = getCurrentUser();
         return user != null && user.getPhotoUrl() != null
                 ? user.getPhotoUrl().toString() : null;
     }
 
     public void updateProfile(@NonNull String displayName,
                               @NonNull final AuthCallback callback) {
-        FirebaseUser user = firebaseAuth.getCurrentUser();
+        FirebaseUser user = getCurrentUser();
         if (user == null) {
             callback.onFailure("No signed-in user");
             return;
         }
-        com.google.firebase.auth.UserProfileChangeRequest profileUpdates =
-                new com.google.firebase.auth.UserProfileChangeRequest.Builder()
-                        .setDisplayName(displayName)
-                        .build();
-        user.updateProfile(profileUpdates)
-                .addOnSuccessListener(new OnSuccessListener<Void>() {
-                    @Override
-                    public void onSuccess(Void unused) {
-                        callback.onSuccess(firebaseAuth.getCurrentUser());
-                    }
-                })
-                .addOnFailureListener(new OnFailureListener() {
-                    @Override
-                    public void onFailure(@NonNull Exception e) {
-                        callback.onFailure(getErrorMessage(e));
-                    }
-                });
+        try {
+            com.google.firebase.auth.UserProfileChangeRequest profileUpdates =
+                    new com.google.firebase.auth.UserProfileChangeRequest.Builder()
+                            .setDisplayName(displayName)
+                            .build();
+            user.updateProfile(profileUpdates)
+                    .addOnSuccessListener(new OnSuccessListener<Void>() {
+                        @Override
+                        public void onSuccess(Void unused) {
+                            callback.onSuccess(getCurrentUser());
+                        }
+                    })
+                    .addOnFailureListener(new OnFailureListener() {
+                        @Override
+                        public void onFailure(@NonNull Exception e) {
+                            callback.onFailure(getErrorMessage(e));
+                        }
+                    });
+        } catch (Exception e) {
+            callback.onFailure(getErrorMessage(e));
+        }
     }
 
     private boolean isValidEmail(String email) {

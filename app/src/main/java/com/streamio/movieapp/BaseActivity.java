@@ -51,16 +51,21 @@ public abstract class BaseActivity<T extends ViewBinding> extends AppCompatActiv
     }
 
     protected void showLoading() {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
         if (progressDialog == null) {
             progressDialog = new ProgressDialog(this);
             progressDialog.setCancelable(false);
             progressDialog.setMessage(getString(R.string.common_loading));
         }
-        progressDialog.show();
+        if (!progressDialog.isShowing()) {
+            progressDialog.show();
+        }
     }
 
     protected void hideLoading() {
-        if (progressDialog != null && progressDialog.isShowing()) {
+        if (progressDialog != null && progressDialog.isShowing() && !isDestroyed()) {
             progressDialog.dismiss();
         }
     }

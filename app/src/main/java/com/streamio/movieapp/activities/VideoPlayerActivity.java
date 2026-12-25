@@ -15,9 +15,9 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 
 import com.google.android.material.button.MaterialButton;
-import com.google.firebase.auth.FirebaseAuth;
 import com.streamio.movieapp.BaseActivity;
 import com.streamio.movieapp.R;
+import com.streamio.movieapp.auth.FirebaseAuthHelper;
 import com.streamio.movieapp.databinding.ActivityVideoPlayerBinding;
 import com.streamio.movieapp.models.Movie;
 import com.streamio.movieapp.playback.PlaybackService;
@@ -106,18 +106,23 @@ public class VideoPlayerActivity extends BaseActivity<ActivityVideoPlayerBinding
             player.addListener(new Player.Listener() {
                 @Override
                 public void onPlaybackStateChanged(int state) {
-                    boolean playing = state == Player.STATE_READY && player.isPlaying();
                     progressBar.setVisibility(state == Player.STATE_BUFFERING ? View.VISIBLE : View.GONE);
                     updatePlayPauseIcon();
-                    if (state == Player.STATE_READY) {
-                        txtDuration.setText(formatTime((int) player.getDuration()));
-                        seekBar.setMax((int) player.getDuration());
+                    if (state == Player.STATE_READY && player != null) {
+                        long duration = player.getDuration();
+                        if (duration > 0) {
+                            txtDuration.setText(formatTime((int) duration));
+                            seekBar.setMax((int) duration);
+                        }
                         startProgressUpdates();
-                    } else if (state == Player.STATE_ENDED) {
-                        stopProgressUpdates();
-                    } else if (state == Player.STATE_IDLE) {
+                    } else if (state == Player.STATE_ENDED || state == Player.STATE_IDLE) {
                         stopProgressUpdates();
                     }
+                }
+
+                @Override
+                public void onIsPlayingChanged(boolean isPlaying) {
+                    updatePlayPauseIcon();
                 }
 
                 @Override
@@ -128,21 +133,22 @@ public class VideoPlayerActivity extends BaseActivity<ActivityVideoPlayerBinding
             });
         }
 
-        if (playbackUrl != null) {
+        if (playbackUrl != null && !playbackUrl.isEmpty()) {
             MediaItem mediaItem = MediaItem.fromUri(playbackUrl);
             player.setMediaItem(mediaItem);
             player.prepare();
             player.setPlayWhenReady(true);
-        }
 
-        // Resume position from history
-        if (movie != null) {
-            int resumePos = HistoryRepository.getInstance().getHistory(movie.getId()) != null
-                    ? HistoryRepository.getInstance().getHistory(movie.getId()).getResumePositionMs()
-                    : 0;
-            if (resumePos > 0) {
-                player.seekTo(resumePos);
+            // Resume position from history asynchronously to avoid main-thread DB access
+            if (movie != null) {
+                HistoryRepository.getInstance().getHistory(movie.getId(), history -> {
+                    if (history != null && history.getResumePositionMs() > 0 && player != null) {
+                        player.seekTo(history.getResumePositionMs());
+                    }
+                });
             }
+        } else {
+            showError(getString(R.string.common_error));
         }
     }
 
@@ -197,19 +203,31 @@ public class VideoPlayerActivity extends BaseActivity<ActivityVideoPlayerBinding
 
     private void saveHistory() {
         if (movie == null || player == null) return;
-        int pos = (int) player.getCurrentPosition();
-        HistoryRepository.getInstance().recordHistory(
-                FirebaseAuth.getInstance().getUid(), movie.getId(),
-                movie.getTitle(), movie.getPosterPath(), pos,
-                new HistoryRepository.Callback() {
-                    @Override
-                    public void onSuccess() {
-                    }
+        final int pos = (int) Math.max(0, player.getCurrentPosition());
+        if (!FirebaseAuthHelper.getInstance().isSignedIn()) {
+            return;
+        }
+        FirebaseAuthHelper.getInstance().getIdToken(new FirebaseAuthHelper.TokenCallback() {
+            @Override
+            public void onToken(String idToken) {
+                HistoryRepository.getInstance().recordHistory(
+                        idToken, movie.getId(),
+                        movie.getTitle(), movie.getPosterPath(), pos,
+                        new HistoryRepository.Callback() {
+                            @Override
+                            public void onSuccess() {
+                            }
 
-                    @Override
-                    public void onError(String error) {
-                    }
-                });
+                            @Override
+                            public void onError(String error) {
+                            }
+                        });
+            }
+
+            @Override
+            public void onFailure(String error) {
+            }
+        });
     }
 
     @Override

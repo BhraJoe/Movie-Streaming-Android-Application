@@ -6,12 +6,6 @@ import androidx.room.ForeignKey;
 import androidx.room.PrimaryKey;
 
 @Entity(tableName = "watchlist_items",
-        foreignKeys = @ForeignKey(
-                entity = Movie.class,
-                parentColumns = "id",
-                childColumns = "movieId",
-                onDelete = ForeignKey.CASCADE
-        ),
         indices = {@androidx.room.Index("movieId")})
 public class WatchlistItem {
     @PrimaryKey

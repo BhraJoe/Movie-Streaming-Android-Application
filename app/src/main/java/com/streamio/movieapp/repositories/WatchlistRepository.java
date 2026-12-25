@@ -1,5 +1,8 @@
 package com.streamio.movieapp.repositories;
 
+import android.os.Handler;
+import android.os.Looper;
+
 import com.streamio.movieapp.api.ApiService;
 import com.streamio.movieapp.api.RetrofitClient;
 import com.streamio.movieapp.api.ApiService.WatchlistRequest;
@@ -22,6 +25,7 @@ public class WatchlistRepository {
     private final ApiService apiService = RetrofitClient.getApiService();
     private final WatchlistDao dao;
     private final ExecutorService dbExecutor = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private WatchlistRepository() {
         this.dao = AppDatabase.getInstance(com.streamio.movieapp.App.getInstance()).watchlistDao();
@@ -98,8 +102,19 @@ public class WatchlistRepository {
         });
     }
 
-    public boolean isInWatchlist(String movieId) {
-        return dao.countByMovieId(movieId) > 0;
+    public void isInWatchlist(String movieId, final BooleanCallback callback) {
+        if (movieId == null || movieId.isEmpty()) {
+            mainHandler.post(() -> callback.onResult(false));
+            return;
+        }
+        dbExecutor.execute(() -> {
+            final boolean result = dao.countByMovieId(movieId) > 0;
+            mainHandler.post(() -> callback.onResult(result));
+        });
+    }
+
+    public interface BooleanCallback {
+        void onResult(boolean result);
     }
 
     public interface Callback {

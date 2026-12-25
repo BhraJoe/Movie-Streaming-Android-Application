@@ -31,21 +31,21 @@ public class HomeFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         FragmentHomeBinding b = FragmentHomeBinding.bind(view);
 
-        RecyclerView.LayoutManager horizontal = new LinearLayoutManager(requireContext(),
-                LinearLayoutManager.HORIZONTAL, false);
-
         MovieAdapter trendingAdapter = new MovieAdapter();
-        b.recyclerTrending.setLayoutManager(horizontal);
+        b.recyclerTrending.setLayoutManager(new LinearLayoutManager(requireContext(),
+                LinearLayoutManager.HORIZONTAL, false));
         b.recyclerTrending.setAdapter(trendingAdapter);
         trendingAdapter.setMovies(Collections.emptyList());
 
         MovieAdapter popularAdapter = new MovieAdapter();
-        b.recyclerPopular.setLayoutManager(horizontal);
+        b.recyclerPopular.setLayoutManager(new LinearLayoutManager(requireContext(),
+                LinearLayoutManager.HORIZONTAL, false));
         b.recyclerPopular.setAdapter(popularAdapter);
         popularAdapter.setMovies(Collections.emptyList());
 
         MovieAdapter recentAdapter = new MovieAdapter();
-        b.recyclerRecent.setLayoutManager(horizontal);
+        b.recyclerRecent.setLayoutManager(new LinearLayoutManager(requireContext(),
+                LinearLayoutManager.HORIZONTAL, false));
         b.recyclerRecent.setAdapter(recentAdapter);
         recentAdapter.setMovies(Collections.emptyList());
     }

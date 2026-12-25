@@ -55,7 +55,6 @@ public class MainActivity extends BaseActivity<ActivityMainBinding> {
         });
 
         if (savedInstanceState == null) {
-            loadFragment(new HomeFragment());
             bottomNavigation.setSelectedItemId(R.id.nav_home);
         }
     }
@@ -64,11 +63,5 @@ public class MainActivity extends BaseActivity<ActivityMainBinding> {
         FragmentTransaction transaction = getSupportFragmentManager().beginTransaction();
         transaction.replace(R.id.fragment_container, fragment);
         transaction.commit();
-    }
-
-    @Override
-    protected void onDestroy() {
-        FirebaseAuthHelper.getInstance().getFirebaseAuth();
-        super.onDestroy();
     }
 }

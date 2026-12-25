@@ -31,16 +31,15 @@ public class DiscoverFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         FragmentDiscoverBinding b = FragmentDiscoverBinding.bind(view);
 
-        RecyclerView.LayoutManager horizontal = new LinearLayoutManager(requireContext(),
-                LinearLayoutManager.HORIZONTAL, false);
-
         MovieAdapter genreAdapter = new MovieAdapter();
-        b.recyclerGenres.setLayoutManager(horizontal);
+        b.recyclerGenres.setLayoutManager(new LinearLayoutManager(requireContext(),
+                LinearLayoutManager.HORIZONTAL, false));
         b.recyclerGenres.setAdapter(genreAdapter);
         genreAdapter.setMovies(Collections.emptyList());
 
         MovieAdapter trendingAdapter = new MovieAdapter();
-        b.recyclerTrending.setLayoutManager(horizontal);
+        b.recyclerTrending.setLayoutManager(new LinearLayoutManager(requireContext(),
+                LinearLayoutManager.HORIZONTAL, false));
         b.recyclerTrending.setAdapter(trendingAdapter);
         trendingAdapter.setMovies(Collections.emptyList());
     }

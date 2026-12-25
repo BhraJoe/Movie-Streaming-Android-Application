@@ -19,6 +19,8 @@ public class SplashActivity extends BaseActivity<ActivitySplashBinding> {
     private static final int SPLASH_DELAY_MS = 1500;
 
     private FirebaseAuth.AuthStateListener authStateListener;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private Runnable routeRunnable;
     private boolean navigationHandled = false;
 
     @Override
@@ -44,21 +46,35 @@ public class SplashActivity extends BaseActivity<ActivitySplashBinding> {
             FirebaseAuthHelper.getInstance().addAuthStateListener(authStateListener);
         } catch (Exception e) {
             // Firebase not configured; fall back to welcome screen
-            navigationHandled = true;
-            routeAfterDelay(false);
+            if (!navigationHandled) {
+                navigationHandled = true;
+                routeAfterDelay(false);
+            }
         }
     }
 
     @Override
     protected void onStop() {
         super.onStop();
+        if (routeRunnable != null) {
+            handler.removeCallbacks(routeRunnable);
+            routeRunnable = null;
+            navigationHandled = false;
+        }
         if (authStateListener != null) {
-            FirebaseAuthHelper.getInstance().removeAuthStateListener(authStateListener);
+            try {
+                FirebaseAuthHelper.getInstance().removeAuthStateListener(authStateListener);
+            } catch (Exception ignored) {
+            }
+            authStateListener = null;
         }
     }
 
     private void routeAfterDelay(boolean signedIn) {
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+        if (routeRunnable != null) {
+            handler.removeCallbacks(routeRunnable);
+        }
+        routeRunnable = () -> {
             if (isFinishing() || isDestroyed()) {
                 return;
             }
@@ -76,6 +92,7 @@ public class SplashActivity extends BaseActivity<ActivitySplashBinding> {
             intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(intent);
             finish();
-        }, SPLASH_DELAY_MS);
+        };
+        handler.postDelayed(routeRunnable, SPLASH_DELAY_MS);
     }
 }

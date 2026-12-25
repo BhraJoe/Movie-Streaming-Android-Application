@@ -31,7 +31,10 @@ public class ProfileFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         FragmentProfileBinding b = FragmentProfileBinding.bind(view);
 
-        b.txtEmail.setText(FirebaseAuthHelper.getInstance().getEmail());
+        String displayName = FirebaseAuthHelper.getInstance().getDisplayName();
+        String email = FirebaseAuthHelper.getInstance().getEmail();
+        b.txtName.setText(!android.text.TextUtils.isEmpty(displayName) ? displayName : "");
+        b.txtEmail.setText(email != null ? email : "");
 
         b.btnWatchHistory.setOnClickListener(v -> {
             if (getActivity() != null) {

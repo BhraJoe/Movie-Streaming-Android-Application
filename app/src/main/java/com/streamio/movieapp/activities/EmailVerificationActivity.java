@@ -49,7 +49,10 @@ public class EmailVerificationActivity extends BaseActivity<ActivityEmailVerific
                             @Override
                             public void onSuccess(FirebaseUser user) {
                                 hideLoading();
-                                if (user.isEmailVerified()) {
+                                if (isFinishing() || isDestroyed()) {
+                                    return;
+                                }
+                                if (user != null && user.isEmailVerified()) {
                                     startActivity(MainActivity.class);
                                     finish();
                                 } else {
@@ -60,7 +63,9 @@ public class EmailVerificationActivity extends BaseActivity<ActivityEmailVerific
                             @Override
                             public void onFailure(String error) {
                                 hideLoading();
-                                showError(error);
+                                if (!isFinishing() && !isDestroyed()) {
+                                    showError(error);
+                                }
                             }
                         });
             }

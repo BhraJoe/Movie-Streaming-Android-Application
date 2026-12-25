@@ -40,18 +40,34 @@ public class RegisterActivity extends BaseActivity<ActivityRegisterBinding> {
                         new FirebaseAuthHelper.AuthCallback() {
                             @Override
                             public void onSuccess(FirebaseUser user) {
-                                hideLoading();
                                 FirebaseAuthHelper.getInstance().updateProfile(name,
                                         new FirebaseAuthHelper.AuthCallback() {
                                             @Override
                                             public void onSuccess(FirebaseUser u) {
+                                                hideLoading();
+                                                if (isFinishing() || isDestroyed()) {
+                                                    return;
+                                                }
+                                                FirebaseAuthHelper.getInstance().sendEmailVerification(
+                                                        new FirebaseAuthHelper.AuthCallback() {
+                                                            @Override
+                                                            public void onSuccess(FirebaseUser verifiedUser) {
+                                                            }
+
+                                                            @Override
+                                                            public void onFailure(String error) {
+                                                            }
+                                                        });
                                                 startActivity(EmailVerificationActivity.class);
                                                 finish();
                                             }
 
                                             @Override
                                             public void onFailure(String error) {
-                                                showError(error);
+                                                hideLoading();
+                                                if (!isFinishing() && !isDestroyed()) {
+                                                    showError(error);
+                                                }
                                             }
                                         });
                             }
@@ -59,7 +75,9 @@ public class RegisterActivity extends BaseActivity<ActivityRegisterBinding> {
                             @Override
                             public void onFailure(String error) {
                                 hideLoading();
-                                showError(error);
+                                if (!isFinishing() && !isDestroyed()) {
+                                    showError(error);
+                                }
                             }
                         });
             }

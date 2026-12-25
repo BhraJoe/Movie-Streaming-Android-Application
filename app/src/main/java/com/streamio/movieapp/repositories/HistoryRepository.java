@@ -1,5 +1,8 @@
 package com.streamio.movieapp.repositories;
 
+import android.os.Handler;
+import android.os.Looper;
+
 import com.streamio.movieapp.api.ApiService;
 import com.streamio.movieapp.api.ApiService.HistoryRequest;
 import com.streamio.movieapp.api.RetrofitClient;
@@ -22,6 +25,7 @@ public class HistoryRepository {
     private final ApiService apiService = RetrofitClient.getApiService();
     private final HistoryDao dao;
     private final ExecutorService dbExecutor = Executors.newSingleThreadExecutor();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private HistoryRepository() {
         this.dao = AppDatabase.getInstance(com.streamio.movieapp.App.getInstance()).historyDao();
@@ -79,8 +83,19 @@ public class HistoryRepository {
         });
     }
 
-    public ViewHistory getHistory(String movieId) {
-        return dao.getByMovieId(movieId);
+    public void getHistory(String movieId, final HistoryCallback callback) {
+        if (movieId == null || movieId.isEmpty()) {
+            mainHandler.post(() -> callback.onResult(null));
+            return;
+        }
+        dbExecutor.execute(() -> {
+            final ViewHistory history = dao.getByMovieId(movieId);
+            mainHandler.post(() -> callback.onResult(history));
+        });
+    }
+
+    public interface HistoryCallback {
+        void onResult(ViewHistory history);
     }
 
     public interface Callback {

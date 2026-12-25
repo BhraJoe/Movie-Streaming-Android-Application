@@ -9,6 +9,7 @@ import android.widget.TextView;
 import com.bumptech.glide.Glide;
 import com.streamio.movieapp.BaseActivity;
 import com.streamio.movieapp.R;
+import com.streamio.movieapp.auth.FirebaseAuthHelper;
 import com.streamio.movieapp.databinding.ActivityMovieDetailsBinding;
 import com.streamio.movieapp.models.Movie;
 import com.streamio.movieapp.repositories.WatchlistRepository;
@@ -31,24 +32,35 @@ public class MovieDetailsActivity extends BaseActivity<ActivityMovieDetailsBindi
             return;
         }
 
-        b.txtTitle.setText(movie.getTitle());
+        b.txtTitle.setText(movie.getTitle() != null ? movie.getTitle() : "");
+        String ageRating = movie.getAgeRating() != null ? movie.getAgeRating() : "";
         String meta = String.format("%d  %d min  %s", movie.getReleaseYear(),
-                movie.getDurationMinutes(), movie.getAgeRating());
+                movie.getDurationMinutes(), ageRating).trim();
         b.txtMeta.setText(meta);
-        b.txtOverview.setText(movie.getOverview());
+        b.txtOverview.setText(movie.getOverview() != null ? movie.getOverview() : "");
 
         Glide.with(this).load(movie.getBackdropPath()).into((ImageView) b.imgBackdrop);
         Glide.with(this).load(movie.getPosterPath()).into((ImageView) b.imgPoster);
 
-        isInWatchlist = WatchlistRepository.getInstance().isInWatchlist(movie.getId());
         updateWatchlistButton();
+        WatchlistRepository.getInstance().isInWatchlist(movie.getId(), inWatchlist -> {
+            if (!isFinishing() && !isDestroyed()) {
+                isInWatchlist = inWatchlist;
+                updateWatchlistButton();
+            }
+        });
 
         b.btnPlay.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                String url = movie.getHlsPlaybackUrl();
+                if (url == null || url.isEmpty()) {
+                    showToast(getString(R.string.common_error));
+                    return;
+                }
                 Intent intent = new Intent(MovieDetailsActivity.this, VideoPlayerActivity.class);
                 intent.putExtra(Constants.EXTRA_MOVIE, movie);
-                intent.putExtra(Constants.EXTRA_PLAYBACK_URL, movie.getHlsPlaybackUrl());
+                intent.putExtra(Constants.EXTRA_PLAYBACK_URL, url);
                 startActivity(intent);
             }
         });
@@ -56,9 +68,14 @@ public class MovieDetailsActivity extends BaseActivity<ActivityMovieDetailsBindi
         b.btnTrailer.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                String url = movie.getTrailerUrl();
+                if (url == null || url.isEmpty()) {
+                    showToast(getString(R.string.common_error));
+                    return;
+                }
                 Intent intent = new Intent(MovieDetailsActivity.this, VideoPlayerActivity.class);
                 intent.putExtra(Constants.EXTRA_MOVIE, movie);
-                intent.putExtra(Constants.EXTRA_PLAYBACK_URL, movie.getTrailerUrl());
+                intent.putExtra(Constants.EXTRA_PLAYBACK_URL, url);
                 startActivity(intent);
             }
         });
@@ -81,13 +98,20 @@ public class MovieDetailsActivity extends BaseActivity<ActivityMovieDetailsBindi
 
     private void toggleWatchlist() {
         if (movie == null) return;
-        com.google.firebase.auth.FirebaseUser user =
-                com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
-        if (user != null) {
-            user.getIdToken(true).addOnCompleteListener(task -> {
-                if (task.isSuccessful() && task.getResult() != null) {
-                    final String idToken = task.getResult().getToken();
-                    doToggle(idToken);
+        if (FirebaseAuthHelper.getInstance().isSignedIn()) {
+            FirebaseAuthHelper.getInstance().getIdToken(new FirebaseAuthHelper.TokenCallback() {
+                @Override
+                public void onToken(String idToken) {
+                    if (!isFinishing() && !isDestroyed()) {
+                        doToggle(idToken);
+                    }
+                }
+
+                @Override
+                public void onFailure(String error) {
+                    if (!isFinishing() && !isDestroyed()) {
+                        showError(error);
+                    }
                 }
             });
         } else {

@@ -34,7 +34,10 @@ public class LoginActivity extends BaseActivity<ActivityLoginBinding> {
                             @Override
                             public void onSuccess(FirebaseUser user) {
                                 hideLoading();
-                                if (user.isEmailVerified()) {
+                                if (isFinishing() || isDestroyed()) {
+                                    return;
+                                }
+                                if (user != null && user.isEmailVerified()) {
                                     startActivity(MainActivity.class);
                                     finish();
                                 } else {
@@ -46,7 +49,9 @@ public class LoginActivity extends BaseActivity<ActivityLoginBinding> {
                             @Override
                             public void onFailure(String error) {
                                 hideLoading();
-                                showError(error);
+                                if (!isFinishing() && !isDestroyed()) {
+                                    showError(error);
+                                }
                             }
                         });
             }
@@ -59,7 +64,7 @@ public class LoginActivity extends BaseActivity<ActivityLoginBinding> {
             }
         });
 
-        b.tvCreateAccount.setOnClickListener(new View.OnClickListener() {
+        b.tvSignUp.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 startActivity(RegisterActivity.class);
