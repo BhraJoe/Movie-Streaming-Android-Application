@@ -1,0 +1,69 @@
+package com.streamio.movieapp.activities;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
+import com.streamio.movieapp.BaseActivity;
+import com.streamio.movieapp.R;
+import com.streamio.movieapp.auth.FirebaseAuthHelper;
+import com.streamio.movieapp.databinding.ActivityEmailVerificationBinding;
+
+public class EmailVerificationActivity extends BaseActivity<ActivityEmailVerificationBinding> {
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        ActivityEmailVerificationBinding b = ActivityEmailVerificationBinding.inflate(getLayoutInflater());
+        setContentView(b);
+
+        b.btnResend.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showLoading();
+                FirebaseAuthHelper.getInstance().sendEmailVerification(
+                        new FirebaseAuthHelper.AuthCallback() {
+                            @Override
+                            public void onSuccess(FirebaseUser user) {
+                                hideLoading();
+                                showToast("Verification email sent");
+                            }
+
+                            @Override
+                            public void onFailure(String error) {
+                                hideLoading();
+                                showError(error);
+                            }
+                        });
+            }
+        });
+
+        b.btnDone.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showLoading();
+                FirebaseAuthHelper.getInstance().reloadUser(
+                        new FirebaseAuthHelper.AuthCallback() {
+                            @Override
+                            public void onSuccess(FirebaseUser user) {
+                                hideLoading();
+                                if (user.isEmailVerified()) {
+                                    startActivity(MainActivity.class);
+                                    finish();
+                                } else {
+                                    showToast("Please verify your email");
+                                }
+                            }
+
+                            @Override
+                            public void onFailure(String error) {
+                                hideLoading();
+                                showError(error);
+                            }
+                        });
+            }
+        });
+    }
+}

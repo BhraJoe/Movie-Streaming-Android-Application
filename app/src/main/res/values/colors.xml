@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="color_primary">#00E5FF</color>
+    <color name="color_primary_dark">#00B8D4</color>
+    <color name="color_secondary">#FF4081</color>
+    <color name="color_accent">#FFD600</color>
+
+    <color name="bg_scaffold">#0A0A0A</color>
+    <color name="bg_surface">#121212</color>
+    <color name="bg_card">#1A1A1A</color>
+    <color name="bg_elevated">#242424</color>
+    <color name="bg_divider">#2A2A2A</color>
+
+    <color name="text_primary">#FFFFFF</color>
+    <color name="text_secondary">#B3B3B3</color>
+    <color name="text_tertiary">#808080</color>
+    <color name="text_on_primary">#000000</color>
+    <color name="text_on_secondary">#FFFFFF</color>
+    <color name="text_inverse">#0A0A0A</color>
+
+    <color name="error">#CF6679</color>
+    <color name="success">#00E676</color>
+    <color name="warning">#FFD600</color>
+
+    <color name="overlay_dim">#80000000</color>
+    <color name="transparent">#00000000</color>
+    <color name="black">#000000</color>
+    <color name="white">#FFFFFF</color>
+
+    <color name="genre_action">#E53935</color>
+    <color name="genre_drama">#7E57C2</color>
+    <color name="genre_comedy">#43A047</color>
+    <color name="genre_scifi">#1E88E5</color>
+    <color name="genre_documentary">#FDD835</color>
+    <color name="genre_thriller">#D81B60</color>
+    <color name="genre_horror">#B71C1C</color>
+    <color name="genre_romance">#AD1457</color>
+</resources>
