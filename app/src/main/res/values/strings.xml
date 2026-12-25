@@ -57,6 +57,7 @@
 
     <!-- Movie Details -->
     <string name="details_play">Play</string>
+    <string name="details_pause">Pause</string>
     <string name="details_trailer">Trailer</string>
     <string name="details_add_to_watchlist">Add to Watchlist</string>
     <string name="details_remove_from_watchlist">Remove from Watchlist</string>
